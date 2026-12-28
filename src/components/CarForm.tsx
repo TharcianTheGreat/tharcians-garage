@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type InputHTMLAttri
 import type { Car, Condition, Rarity } from '../types';
 import { COLOR_NAMES, CONDITION_LABEL, RARITY_LABEL } from '../lib/labels';
 import { distinct, similarCars } from '../lib/search';
-import { carHref, GARAGE, leaveTo, setLeaveGuard } from '../lib/useRoute';
+import { carHref, leaveTo, listHref, setLeaveGuard } from '../lib/useRoute';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PhotoPicker, type FormPhoto, type NewPhotos } from './PhotoPicker';
 
@@ -34,7 +34,7 @@ function whole(text: string, min: number, max: number): number | null | undefine
   return /^\d+$/.test(t) && n >= min && n <= max ? n : undefined;
 }
 
-function check(d: Draft): { errors: Errors; values: Omit<Car, 'id' | 'created_at' | 'photos'> } {
+function check(d: Draft): { errors: Errors; values: Omit<Car, 'id' | 'created_at' | 'photos' | 'wanted'> } {
   const errors: Errors = {};
   const maxYear = new Date().getFullYear() + 2;
   const year = whole(d.year, 1968, maxYear);
@@ -80,12 +80,14 @@ interface Props {
   cars: Car[];
   /** The car to edit; missing for a new one. */
   car?: Car;
+  /** The car is for the wish list: what only an owned car has is not asked. */
+  wanted: boolean;
   /** Name to start a new car with (from an unsuccessful search). */
   startName?: string;
   onSave: (car: Car, newPhotos: NewPhotos) => Promise<void>;
 }
 
-export function CarForm({ cars, car, startName = '', onSave }: Props) {
+export function CarForm({ cars, car, wanted, startName = '', onSave }: Props) {
   const [start, setStart] = useState<Draft>(() => (car ? toDraft(car) : BLANK));
   const [draft, setDraft] = useState<Draft>(() => (car ? toDraft(car) : { ...BLANK, name: startName }));
   const [photos, setPhotos] = useState<FormPhoto[]>(() => (car?.photos ?? []).map((id) => ({ id })));
@@ -97,7 +99,7 @@ export function CarForm({ cars, car, startName = '', onSave }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const ids = { rarity: useId(), condition: useId(), note: useId() };
 
-  const home = car ? carHref(car.id) : GARAGE;
+  const home = car ? carHref(car.id) : listHref(wanted);
   const photosChanged = photos.map((p) => p.id).join() !== (car?.photos ?? []).join();
   const dirty = photosChanged || shrinking || (Object.keys(draft) as (keyof Draft)[]).some((k) => draft[k] !== start[k]);
   const similar = similarCars(cars.filter((c) => c.id !== car?.id), draft.name);
@@ -144,7 +146,7 @@ export function CarForm({ cars, car, startName = '', onSave }: Props) {
       return;
     }
     const newPhotos: NewPhotos = new Map(photos.flatMap((p) => (p.fresh ? [[p.id, { full: p.fresh.full, thumb: p.fresh.thumb }] as const] : [])));
-    const saved: Car = { ...values, photos: photos.map((p) => p.id), id: car?.id ?? crypto.randomUUID(), created_at: car?.created_at ?? new Date().toISOString() };
+    const saved: Car = { ...values, wanted, photos: photos.map((p) => p.id), id: car?.id ?? crypto.randomUUID(), created_at: car?.created_at ?? new Date().toISOString() };
     setSaving(true);
     setFailure('');
     try {
@@ -172,12 +174,12 @@ export function CarForm({ cars, car, startName = '', onSave }: Props) {
   return (
     <main className="page">
       <a className="back" href={home} onClick={(e) => { if (!dirty) { e.preventDefault(); leave(home); } }}>
-        ← {car ? 'Vissza az autóhoz' : 'Vissza a garázsba'}
+        ← {car ? 'Vissza az autóhoz' : wanted ? 'Vissza a kívánságlistához' : 'Vissza a garázsba'}
       </a>
       <form ref={form} className="car" onSubmit={submit} noValidate>
         <PhotoPicker photos={photos} color={draft.color} busy={shrinking} onBusy={setShrinking} onChange={setPhotos} />
         <div>
-          <h1>{car ? 'Autó szerkesztése' : 'Új autó'}</h1>
+          <h1>{car ? 'Autó szerkesztése' : wanted ? 'Új kívánság' : 'Új autó'}</h1>
           <p className="hint">Csak a név kötelező, a többit később is kitöltheted.</p>
           <div className="fields">
             <div className="wide">
@@ -185,7 +187,7 @@ export function CarForm({ cars, car, startName = '', onSave }: Props) {
               <div aria-live="polite">
                 {similar.length > 0 && (
                   <p className="similar">
-                    Hasonló már van a garázsban: {similar.slice(0, 3).map((c) => `${c.name} (${[c.year, c.color, `${c.quantity} db`].filter(Boolean).join(', ')})`).join('; ')}
+                    Hasonló már van: {similar.slice(0, 3).map((c) => `${c.name} (${[c.wanted ? 'a kívánságlistán' : 'a garázsban', c.year, c.color, !c.wanted && `${c.quantity} db`].filter(Boolean).join(', ')})`).join('; ')}
                     {similar.length > 3 && ` és még ${similar.length - 3}`}.
                   </p>
                 )}
@@ -203,17 +205,21 @@ export function CarForm({ cars, car, startName = '', onSave }: Props) {
                 {Object.entries(RARITY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
-            <div className="field">
-              <label htmlFor={ids.condition}>Állapot</label>
-              <select id={ids.condition} value={draft.condition} onChange={(e) => set('condition', e.target.value as Condition | '')}>
-                <option value="">Nincs megadva</option>
-                {Object.entries(CONDITION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <Field label="Darabszám" inputMode="numeric" {...bind('quantity')} />
-            <Field label="Hol van" placeholder="pl. 3. doboz" suggestions={known('location')} {...bind('location')} />
-            <Field label="Vétel ideje" type="date" {...bind('bought_on')} />
-            <Field label="Ár darabonként (Ft)" inputMode="numeric" {...bind('price')} />
+            {!wanted && (
+              <>
+                <div className="field">
+                  <label htmlFor={ids.condition}>Állapot</label>
+                  <select id={ids.condition} value={draft.condition} onChange={(e) => set('condition', e.target.value as Condition | '')}>
+                    <option value="">Nincs megadva</option>
+                    {Object.entries(CONDITION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </div>
+                <Field label="Darabszám" inputMode="numeric" {...bind('quantity')} />
+                <Field label="Hol van" placeholder="pl. 3. doboz" suggestions={known('location')} {...bind('location')} />
+                <Field label="Vétel ideje" type="date" {...bind('bought_on')} />
+                <Field label="Ár darabonként (Ft)" inputMode="numeric" {...bind('price')} />
+              </>
+            )}
             <div className="field wide">
               <label htmlFor={ids.note}>Megjegyzés</label>
               <textarea id={ids.note} rows={3} maxLength={2000} value={draft.note} onChange={(e) => set('note', e.target.value)} />

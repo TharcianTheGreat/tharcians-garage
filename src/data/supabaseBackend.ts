@@ -28,8 +28,6 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     return `${data.session.user.id}/${id}/${size}.jpg`;
   };
 
-  const urls = new Map<string, Promise<string>>();
-
   return {
     mode: 'supabase',
     auth: {
@@ -59,7 +57,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const cars: Car[] = [];
       for (;;) {
         const { data, error } = await sb.from(TABLE)
-          .select('id,name,brand,year,series,series_no,code,color,rarity,condition,quantity,location,bought_on,price,note,photos,created_at')
+          .select('id,name,brand,year,series,series_no,code,color,rarity,condition,quantity,location,bought_on,price,note,photos,wanted,created_at')
           .order('id').range(cars.length, cars.length + PAGE - 1);
         if (error) throw problem(error.message);
         cars.push(...(data as Car[]));
@@ -88,29 +86,16 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         if (error) throw problem(error.message);
       }
     },
-    photoUrl(id, size) {
-      const key = `${size}/${id}`;
-      let found = urls.get(key);
-      if (!found) {
-        found = path(id, size).then(async (p) => {
-          const { data, error } = await sb.storage.from(BUCKET).download(p);
-          if (error) throw problem(error.message);
-          return URL.createObjectURL(data);
-        });
-        urls.set(key, found);
-        found.catch(() => urls.delete(key));
-      }
-      return found;
+    async photoBlob(id, size) {
+      const { data, error } = await sb.storage.from(BUCKET).download(await path(id, size));
+      if (error) throw problem(error.message);
+      return data;
     },
     async removePhotos(ids) {
       if (!ids.length) return;
       const paths = await Promise.all(ids.flatMap((id) => [path(id, 'full'), path(id, 'thumb')]));
       const { error } = await sb.storage.from(BUCKET).remove(paths);
       if (error) throw problem(error.message);
-      for (const id of ids) for (const size of ['full', 'thumb']) {
-        urls.get(`${size}/${id}`)?.then(URL.revokeObjectURL, () => {});
-        urls.delete(`${size}/${id}`);
-      }
     },
   };
 }

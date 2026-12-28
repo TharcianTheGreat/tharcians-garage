@@ -1,14 +1,23 @@
 import { useSyncExternalStore } from 'react';
 
-export type Route = { page: 'garage' } | { page: 'new' } | { page: 'car' | 'edit'; id: string };
+export type Route = { page: 'garage' | 'wanted' | 'stats' | 'backup' } | { page: 'new'; wanted: boolean } | { page: 'car' | 'edit'; id: string };
 
 export const GARAGE = '#/';
+export const WANTED = '#/kivansaglista';
+export const STATS = '#/statisztika';
+export const BACKUP = '#/mentes';
 export const NEW_CAR = '#/uj';
+export const NEW_WANTED = '#/uj-kivansag';
+/** The list a car belongs to. */
+export const listHref = (wanted: boolean) => (wanted ? WANTED : GARAGE);
 export const carHref = (id: string) => `#/auto/${encodeURIComponent(id)}`;
 export const editHref = (id: string) => `${carHref(id)}/szerkesztes`;
 
 function parse(hash: string): Route {
-  if (hash === NEW_CAR) return { page: 'new' };
+  if (hash === WANTED) return { page: 'wanted' };
+  if (hash === STATS) return { page: 'stats' };
+  if (hash === BACKUP) return { page: 'backup' };
+  if (hash === NEW_CAR || hash === NEW_WANTED) return { page: 'new', wanted: hash === NEW_WANTED };
   const m = /^#\/auto\/([^/]+)(\/szerkesztes)?$/.exec(hash);
   if (m) {
     try {

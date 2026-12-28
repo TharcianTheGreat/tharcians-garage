@@ -28,8 +28,6 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   });
 }
 
-const urls = new Map<string, Promise<string>>();
-
 export async function savePhoto(id: string, photo: ShrunkPhoto): Promise<void> {
   try {
     await run('readwrite', (s) => s.put(photo, id));
@@ -39,27 +37,12 @@ export async function savePhoto(id: string, photo: ShrunkPhoto): Promise<void> {
   }
 }
 
-export function photoUrl(id: string, size: PhotoSize): Promise<string> {
-  const key = `${size}/${id}`;
-  let url = urls.get(key);
-  if (!url) {
-    url = run<ShrunkPhoto | undefined>('readonly', (s) => s.get(id)).then((p) => {
-      if (!p) throw new Error('Nincs meg a kép.');
-      return URL.createObjectURL(p[size]);
-    });
-    urls.set(key, url);
-    url.catch(() => urls.delete(key));
-  }
-  return url;
+export async function photoBlob(id: string, size: PhotoSize): Promise<Blob> {
+  const photo = await run<ShrunkPhoto | undefined>('readonly', (s) => s.get(id));
+  if (!photo) throw new Error('Nincs meg a kép.');
+  return photo[size];
 }
 
 export async function removePhotos(ids: string[]): Promise<void> {
-  for (const id of ids) {
-    await run('readwrite', (s) => s.delete(id));
-    for (const size of ['full', 'thumb'] as const) {
-      const key = `${size}/${id}`;
-      urls.get(key)?.then(URL.revokeObjectURL, () => {});
-      urls.delete(key);
-    }
-  }
+  for (const id of ids) await run('readwrite', (s) => s.delete(id));
 }

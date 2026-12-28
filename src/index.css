@@ -28,6 +28,24 @@ h1:focus { outline: none; }
 .login form { display: grid; gap: 16px; }
 .demo { font-size: .875rem; color: var(--soft); }
 
+nav { display: flex; gap: 4px 28px; max-width: 1240px; margin: 0 auto; padding: 10px 20px 0; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: var(--soft); font: 600 1.25rem/1 var(--head); text-decoration: none; }
+nav a:hover { color: var(--ink); }
+nav [aria-current] { color: var(--ink); border-color: var(--track); }
+
+.narrow > * { max-width: 640px; }
+.page section h2 { margin: 28px 0 8px; font: 700 1.625rem/1.2 var(--head); }
+.found { margin: 20px 0; }
+.found button { margin-top: 12px; }
+dl.totals { display: flex; flex-wrap: wrap; gap: 12px 48px; }
+.totals > div { display: block; padding: 0; border: 0; }
+.totals dd { font: 700 2.25rem/1.1 var(--head); }
+.tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+thead th { color: var(--soft); font-weight: 400; }
+th:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
 .page { max-width: 1240px; margin: 0 auto; padding: 28px 20px calc(56px + env(safe-area-inset-bottom)); }
 .heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 20px; }
 h1 { font: 700 2.5rem/1.1 var(--head); overflow-wrap: anywhere; }
@@ -124,6 +142,9 @@ dd { font-weight: 600; overflow-wrap: anywhere; }
   .page { padding: 20px 14px calc(40px + env(safe-area-inset-bottom)); }
   .top { padding-left: 14px; padding-right: 14px; }
   h1 { font-size: 2.125rem; }
+  nav { justify-content: space-between; gap: 8px; padding: 6px 14px 0; }
+  nav a { font-size: 1.125rem; }
+  .tables { grid-template-columns: minmax(0, 1fr); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .card-picture .drawing { padding: 0 10px; }
   .card-text { padding: 10px 12px 14px; }

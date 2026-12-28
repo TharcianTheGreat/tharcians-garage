@@ -25,7 +25,7 @@ export interface Backend {
   update(car: Car): Promise<void>;
   remove(id: string): Promise<void>;
   savePhoto(id: string, photo: ShrunkPhoto): Promise<void>;
-  /** An address usable in <img>; fails when the photo is missing. */
-  photoUrl(id: string, size: PhotoSize): Promise<string>;
+  /** Fails when the photo is missing. */
+  photoBlob(id: string, size: PhotoSize): Promise<Blob>;
   removePhotos(ids: string[]): Promise<void>;
 }

@@ -1,6 +1,6 @@
 import type { Car } from '../types';
 import type { Backend } from './backend';
-import { photoUrl, removePhotos, savePhoto } from './demoPhotos';
+import { photoBlob, removePhotos, savePhoto } from './demoPhotos';
 
 type Sample = Pick<Car, 'name'> & Partial<Car>;
 
@@ -15,12 +15,13 @@ const SAMPLES: Sample[] = [
   { name: "'67 Camaro", brand: 'Chevrolet', year: 2024, series: 'Izomautók', series_no: '123/250', code: 'MINTA-07', color: 'piros', rarity: 'sth', condition: 'sealed', location: 'Vitrin', bought_on: '2026-05-02', price: 890 },
   { name: 'Honda Civic EF', brand: 'Honda', year: 2025, series: 'Japán legendák', series_no: '88/250', color: 'zöld', rarity: 'th', condition: 'sealed', location: '2. doboz', bought_on: '2026-09-18', price: 890 },
   { name: 'Ismeretlen furgon' },
+  { name: 'Mazda RX-7', brand: 'Mazda', series: 'Japán legendák', color: 'sárga', wanted: true, note: 'Csak bontatlanul.' },
   { name: 'Toyota Supra', brand: 'Toyota', year: 2026, series: 'Utcai versenyzők', series_no: '14/250', code: 'MINTA-10', color: 'narancs', condition: 'opened', location: '1. doboz', bought_on: '2026-12-20', price: 890 },
 ];
 
 const EMPTY: Omit<Car, 'id' | 'name' | 'created_at'> = {
   brand: '', year: null, series: '', series_no: '', code: '', color: '', rarity: 'normal', condition: null,
-  quantity: 1, location: '', bought_on: null, price: null, note: '', photos: [],
+  quantity: 1, location: '', bought_on: null, price: null, note: '', photos: [], wanted: false,
 };
 
 const KEY = 'tharcians-garage-demo-v1';
@@ -53,6 +54,6 @@ export const demoBackend: Backend = {
     write(read().filter((c) => c.id !== id));
   },
   savePhoto,
-  photoUrl,
+  photoBlob,
   removePhotos,
 };

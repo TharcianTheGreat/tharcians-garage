@@ -27,5 +27,7 @@ export interface Car {
   note: string;
   /** Photo ids in order; the first one is the cover. */
   photos: string[];
+  /** On the wish list: not owned yet. */
+  wanted: boolean;
   created_at: string;
 }

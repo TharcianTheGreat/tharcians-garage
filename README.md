@@ -1,6 +1,6 @@
 # Tharcian's Garage
 
-Kisautó-gyűjtemény nyilvántartása képekkel: felvétel, keresés, szűrés. React, TypeScript, Vite, Supabase.
+Kisautó-gyűjtemény nyilvántartása képekkel: felvétel, keresés, szűrés, kívánságlista, statisztika, képes mentés. React, TypeScript, Vite, Supabase.
 
 - **Próba mód:** `npm install`, majd `npm run dev`. Beállítások nélkül minden csak a böngészőben tárolódik.
 - **Online mód:** másold a `.env.example` fájlt `.env.local` néven, és töltsd ki. Az adatbázist a `supabase/garage.sql` hozza létre.

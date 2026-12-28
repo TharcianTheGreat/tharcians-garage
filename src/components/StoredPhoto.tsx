@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { backend } from '../data';
 import type { PhotoSize } from '../data/backend';
+import { photoUrl } from '../data/photoUrls';
 import { CarDrawing } from './CarDrawing';
 
 interface Props {
@@ -15,7 +15,7 @@ export function StoredPhoto({ id, size, alt, color }: Props) {
   const [state, setState] = useState<{ id: string; url?: string; failed?: boolean }>({ id });
   useEffect(() => {
     let stale = false;
-    backend.photoUrl(id, size).then(
+    photoUrl(id, size).then(
       (url) => { if (!stale) setState({ id, url }); },
       () => { if (!stale) setState({ id, failed: true }); },
     );

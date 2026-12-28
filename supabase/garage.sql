@@ -22,6 +22,8 @@ create table if not exists public.garage_cars (
   photos      uuid[] not null default '{}' check (cardinality(photos) <= 4),
   created_at  timestamptz not null default now()
 );
+-- Kívánságlista (2026-12-29-től): a keresett, még meg nem vett autók.
+alter table public.garage_cars add column if not exists wanted boolean not null default false;
 create index if not exists garage_cars_user_idx on public.garage_cars(user_id);
 
 -- Mindenki csak a saját autóit látja és módosíthatja; belépés nélkül semmi nem érhető el.

@@ -13,6 +13,7 @@
     "@fontsource/barlow": "^5.2.0",
     "@fontsource/barlow-condensed": "^5.2.0",
     "@supabase/supabase-js": "^2.109.0",
+    "fflate": "^0.8.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

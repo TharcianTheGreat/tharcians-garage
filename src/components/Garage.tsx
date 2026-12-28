@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Car } from '../types';
 import { CONDITION_LABEL, litBy, RARITY_LABEL } from '../lib/labels';
 import { distinct, filterCars, NO_FILTERS, type Filters } from '../lib/search';
-import { carHref, NEW_CAR } from '../lib/useRoute';
+import { carHref, NEW_CAR, NEW_WANTED } from '../lib/useRoute';
 import { CarDrawing } from './CarDrawing';
 import { StoredPhoto } from './StoredPhoto';
 
@@ -26,26 +26,33 @@ function CarCard({ car }: { car: Car }) {
 }
 
 interface Props {
+  /** True for the wish list, false for the owned cars. */
+  wanted: boolean;
   cars: Car[];
+  /** The cars of the other list, to mention when a search finds nothing here. */
+  others: Car[];
   filters: Filters;
   onFilters: (f: Filters) => void;
 }
 
-export function Garage({ cars, filters, onFilters }: Props) {
+export function Garage({ wanted, cars, others, filters, onFilters }: Props) {
   const [showFilters, setShowFilters] = useState(false);
   const shown = filterCars(cars, filters);
   const pieces = shown.reduce((sum, c) => sum + c.quantity, 0);
   const active = [filters.series, filters.year, filters.rarity, filters.condition].filter(Boolean).length;
   const narrowed = active > 0 || filters.text.trim() !== '';
+  const title = wanted ? 'Kívánságlista' : 'Garázs';
+  const newHref = wanted ? NEW_WANTED : NEW_CAR;
+  const elsewhere = shown.length === 0 && active === 0 ? filterCars(others, { ...NO_FILTERS, text: filters.text }) : [];
   const set = (change: Partial<Filters>) => onFilters({ ...filters, ...change });
   const clear = () => onFilters({ ...NO_FILTERS, sort: filters.sort });
 
   if (cars.length === 0) {
     return (
       <main className="page message">
-        <h1>Garázs</h1>
-        <p>Még üres a garázs.</p>
-        <a className="button" href={NEW_CAR}>Felveszem az első autót</a>
+        <h1>{title}</h1>
+        <p>{wanted ? 'Ide írhatod fel, milyen autókat keresel. Ha megvan valamelyik, egy gombbal átkerül a garázsba.' : 'Még üres a garázs.'}</p>
+        <a className="button" href={newHref}>{wanted ? 'Felírom az első kívánságot' : 'Felveszem az első autót'}</a>
       </main>
     );
   }
@@ -53,14 +60,14 @@ export function Garage({ cars, filters, onFilters }: Props) {
   return (
     <main className="page">
       <div className="heading">
-        <h1>Garázs</h1>
-        <p role="status">{narrowed ? `${shown.length} találat a ${cars.length} modellből` : `${cars.length} modell, összesen ${pieces} autó`}</p>
-        <a className="button" href={NEW_CAR}>Új autó</a>
+        <h1>{title}</h1>
+        <p role="status">{narrowed ? `${shown.length} találat a ${cars.length} modellből` : wanted ? `${cars.length} keresett autó` : `${cars.length} modell, összesen ${pieces} autó`}</p>
+        <a className="button" href={newHref}>{wanted ? 'Új kívánság' : 'Új autó'}</a>
       </div>
 
       <search className="tools">
         <input
-          type="search" className="search" placeholder="Megvan már? Írd be a nevét" aria-label="Keresés a garázsban"
+          type="search" className="search" placeholder={wanted ? 'Keresés a kívánságlistán' : 'Megvan már? Írd be a nevét'} aria-label={wanted ? 'Keresés a kívánságlistán' : 'Keresés a garázsban'}
           autoComplete="off" enterKeyHint="search" value={filters.text} onChange={(e) => set({ text: e.target.value })}
         />
         <button type="button" className="quiet toggle" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
@@ -79,10 +86,10 @@ export function Garage({ cars, filters, onFilters }: Props) {
             <option value="">Minden ritkaság</option>
             {Object.entries(RARITY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-          <select aria-label="Állapot" value={filters.condition} onChange={(e) => set({ condition: e.target.value as Filters['condition'] })}>
+          {!wanted && <select aria-label="Állapot" value={filters.condition} onChange={(e) => set({ condition: e.target.value as Filters['condition'] })}>
             <option value="">Minden állapot</option>
             {Object.entries(CONDITION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          </select>}
           <select aria-label="Rendezés" value={filters.sort} onChange={(e) => set({ sort: e.target.value as Filters['sort'] })}>
             <option value="newest">Legutóbb felvett elöl</option>
             <option value="name">Név szerint</option>
@@ -93,10 +100,16 @@ export function Garage({ cars, filters, onFilters }: Props) {
 
       {shown.length === 0 ? (
         <div className="message nothing">
-          <p>{active > 0 ? 'Ezekkel a szűrőkkel nincs találat.' : 'Ilyen autó nincs a garázsban.'}</p>
+          <p>{active > 0 ? 'Ezekkel a szűrőkkel nincs találat.' : wanted ? 'Ilyen autó nincs a kívánságlistán.' : 'Ilyen autó nincs a garázsban.'}</p>
+          {elsewhere.length > 0 && (
+            <p>
+              {wanted ? 'A garázsban viszont megvan: ' : 'A kívánságlistádon viszont rajta van: '}
+              {elsewhere.slice(0, 3).map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={carHref(c.id)}>{c.name}</a></span>)}
+            </p>
+          )}
           <div className="actions">
             <button type="button" className="quiet" onClick={clear}>Mutasd az összeset</button>
-            {active === 0 && <a className="button" href={NEW_CAR}>Felveszem ezt: {filters.text.trim()}</a>}
+            {active === 0 && <a className="button" href={newHref}>{wanted ? 'Felírom ezt' : 'Felveszem ezt'}: {filters.text.trim()}</a>}
           </div>
         </div>
       ) : (
